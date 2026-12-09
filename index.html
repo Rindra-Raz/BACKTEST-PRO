@@ -6,6 +6,7 @@
 <title>Rindra · Backtest SMC</title>
 <meta name="claude:search" content="Plateforme de graphiques et de replay au nom de Rindra, avec barre d’outils sombre, graphique blanc et chandeliers, façon TradingView. Elle rejoue le marché bougie par bougie du D1 au M5, détecte les order blocks, FVG, BOS, CHoCH, MSS et sweeps, et permet de placer des ordres fictifs avec un solde simulé.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#0e0f14;--bar:#14161d;--line:#262932;--tx:#d1d4dc;--mu:#868993;--hv:#2a2e39;--ac:#2962ff;--or:#ff8a3d;--up:#089981;--dn:#4057d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 *{box-sizing:border-box}
@@ -61,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;
 </div>
 <div class="tb">
   <span class="sym" id="sym">–</span>
-  <button id="demo" type="button">Démo</button><button id="imp" type="button">Importer CSV</button><input type="file" id="csvf" accept=".csv,.txt" hidden>
+  <button id="demo" type="button">Démo</button><button id="imp" type="button">Importer CSV / Excel</button><input type="file" id="csvf" accept=".csv,.txt,.xlsx,.xls" hidden>
   <i class="sep"></i><span id="tfs"></span><i class="sep"></i>
   <span class="rel"><button id="indb" type="button">Indicators ▾</button>
     <div class="pop" id="ind" hidden>
@@ -75,7 +76,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;
   <b style="padding:0 4px">⏪ Replay</b>
   <button id="rst" type="button" title="Recommencer">⏮</button><button id="play" type="button" title="Lecture">▶</button><button id="step" type="button" title="Bougie suivante (flèche droite)">⏭</button><button id="m5" type="button" title="Avancer d’une bougie de la plus petite unité">+1 bougie</button>
   <select id="spd"><option value="500">Lent</option><option value="200" selected>Normal</option><option value="50">Rapide</option></select>
-  <span class="sp"></span><span class="mu" id="dinfo">Chargez des données (CSV : date, open, high, low, close).</span>
+  <span class="sp"></span><span class="mu" id="dinfo">Chargez des données (CSV ou Excel : date, open, high, low, close).</span>
 </div>
 <div class="body">
   <nav class="lt"><button data-tool="cur" class="on" title="Curseur" type="button">➤</button><button data-tool="tl" title="Ligne de tendance" type="button">╱</button><button data-tool="ray" title="Demi-droite" type="button">↗</button><button data-tool="hl" title="Ligne horizontale" type="button">―</button><button data-tool="vl" title="Ligne verticale" type="button">│</button><button data-tool="rect" title="Rectangle" type="button">▭</button><button data-tool="path" title="Chemin (Entrée ou double-clic pour terminer)" type="button">⌇</button><button data-tool="brush" title="Pinceau" type="button">✎</button><button data-tool="fib" title="Retracement de Fibonacci" type="button" style="font-size:11px;font-weight:600">Fib</button><button data-tool="meas" title="Règle de mesure" type="button">↔</button><button data-tool="text" title="Texte" type="button">T</button><i class="sep" style="width:20px;height:1px;margin:4px 0"></i><button id="er" title="Annuler le dernier dessin" type="button">↶</button><button id="clr" title="Tout effacer" type="button">🗑</button></nav>
@@ -91,7 +92,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;
   <label>R:R<input type="number" id="rr" value="2" min="0.1" step="0.1"></label>
   <button id="cls" type="button" style="border:1px solid var(--line)">Clôturer</button>
   <span id="pinfo" class="mu">Aucune position ouverte.</span><span id="stats" class="mu"></span>
-  <span class="sp"></span><b class="num" id="clock">–</b><span class="mu">UTC</span>
+  <button id="fit" type="button" style="border:1px solid var(--line)" title="Recentrer le graphique">Recentrer</button><span class="mu">Glisser : déplacer · Molette : zoom · Axe des prix : étirer (double-clic : réinitialiser)</span><span class="sp"></span><b class="num" id="clock">–</b><span class="mu">UTC</span>
 </div>
 <div class="card"><table><thead><tr><th>Date</th><th>Sens</th><th>Fin</th><th>R</th><th>Résultat</th></tr></thead><tbody id="tr"></tbody></table><div class="mu" id="tre" style="padding-top:6px">Aucun trade clôturé. Les ordres sont exécutés à la clôture de la dernière bougie M5 ; si SL et TP sont touchés dans la même bougie, le SL est retenu.</div></div>
 
@@ -100,7 +101,7 @@ const $=id=>document.getElementById(id);
 const TFS=[["D1",1440],["H4",240],["H1",60],["M30",30],["M15",15],["M5",5]];
 const SM={ob:1,fvg:1,st:1,sw:1,eq:1},NM={ob:"Order Block Detector",fvg:"Fair Value Gap",st:"Market Structure (BOS, CHoCH, MSS)",sw:"Liquidity Sweeps",eq:"Équilibre 50 %"};
 const UP="#089981",DN="#4057d6";
-let base=[],bms=3e5,p=0,tf=15,view=100,aggs={},pos=null,closed=[],bal=1e4,peak=1e4,mdd=0,timer=null,sym="–",tool="cur",dr=[],cur=null,mp=null,down=false,gv=null,vp={};
+let base=[],bms=3e5,p=0,tf=15,view=100,aggs={},pos=null,closed=[],bal=1e4,peak=1e4,mdd=0,timer=null,sym="–",tool="cur",dr=[],cur=null,mp=null,down=false,gv=null,vp={},sc=0,ym=null,pan=null,axd=null,xh=null,cache=null;
 const fT=t=>new Date(t).toISOString().slice(5,16).replace("T"," ");
 const fm=n=>n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const fp=v=>v.toFixed(v>=500?2:v>=50?3:5).replace(".",",");
@@ -132,7 +133,7 @@ function load(d,name,label){
   reset();
 }
 function reset(){
-  stop();pos=null;closed=[];bal=peak=1e4;mdd=0;
+  stop();pos=null;closed=[];bal=peak=1e4;mdd=0;sc=0;ym=null;cache=null;
   const i=base.findIndex(b=>b.t>=base[0].t+21*864e5);p=i>0&&i<base.length-50?i:Math.floor(base.length*.3);
   [...$("tfs").children].forEach(b=>b.classList.toggle("on",+b.dataset.tf===tf));draw();ui();
 }
@@ -141,7 +142,7 @@ function agg(m){const ms=m*6e4,o=[];let c=null;for(let i=0;i<base.length;i++){co
 function visBars(){
   const A=aggs[tf]||(aggs[tf]=agg(tf));let lo=0,hi=A.length-1;
   while(lo<hi){const m=(lo+hi+1)>>1;if(A[m].i0<=p)lo=m;else hi=m-1}
-  const o=A.slice(Math.max(0,lo-399),lo+1).map(b=>({...b})),L=o[o.length-1];
+  const o=A.slice(Math.max(0,lo-999),lo+1).map(b=>({...b})),L=o[o.length-1];
   if(L.i1>p){L.h=-Infinity;L.l=Infinity;for(let i=L.i0;i<=p;i++){if(base[i].h>L.h)L.h=base[i].h;if(base[i].l<L.l)L.l=base[i].l}L.c=base[p].c;L.i1=p}
   return o;
 }
@@ -178,10 +179,11 @@ function draw(){
   const x=cv.getContext("2d");x.setTransform(dp,0,0,dp,0,0);x.fillStyle="#fff";x.fillRect(0,0,W,H);
   x.font="11px IBM Plex Sans,sans-serif";
   if(!base.length){x.fillStyle="#787b86";x.textAlign="center";x.fillText("Cliquez sur « Démo » ou importez un CSV pour commencer.",W/2,H/2);return}
-  const bars=visBars(),n=Math.min(view,bars.length),off=bars.length-n,a=bars.slice(off),R=70,T=10,B=22,bw=(W-R)/(n+3),S=smc(bars);
+  if(!cache||cache.k!==tf+"|"+p){const b0=visBars();cache={k:tf+"|"+p,b:b0,S:smc(b0)}}
+  const bars=cache.b,S=cache.S,n=Math.min(view,bars.length),off=Math.max(0,bars.length-n-sc),a=bars.slice(off,off+n),R=70,T=10,B=22,bw=(W-R)/(n+3);
   let mx=-Infinity,mn=Infinity;a.forEach(b=>{if(b.h>mx)mx=b.h;if(b.l<mn)mn=b.l});
   if(pos){mx=Math.max(mx,pos.tp,pos.sl);mn=Math.min(mn,pos.tp,pos.sl)}
-  const pd=(mx-mn)*.08||1;mx+=pd;mn-=pd;vp={mx,mn,T,B,H};gv={bars,off,bw};
+  const pd=(mx-mn)*.08||1;mx+=pd;mn-=pd;if(ym){mx=ym.mx;mn=ym.mn}vp={mx,mn,T,B,H,W,R};gv={bars,off,bw};
   const X=i=>(i-off+.5)*bw,Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
   x.textAlign="left";x.fillStyle="#131722";
   for(let k=0;k<=5;k++){const v=mn+(mx-mn)*k/5;x.fillText(fp(v),W-R+6,Y(v)+4)}
@@ -195,7 +197,6 @@ function draw(){
   if(SM.st)S.ev.forEach(e=>{if(e.i<off)return;const x1=Math.max(0,X(e.f)),x2=X(e.i),y=Y(e.p);
     x.setLineDash([5,4]);x.strokeStyle="#33a6ff";x.beginPath();x.moveTo(x1,y);x.lineTo(x2,y);x.stroke();x.setLineDash([]);
     x.fillStyle="#1a73c9";x.textAlign="center";x.fillText(e.ty,(x1+x2)/2,e.d>0?y-4:y+12);x.textAlign="left"});
-
   a.forEach((b,k)=>{const cx=X(off+k),c=b.c>=b.o?UP:DN;x.strokeStyle=x.fillStyle=c;
     x.beginPath();x.moveTo(cx,Y(b.h));x.lineTo(cx,Y(b.l));x.stroke();
     x.fillRect(cx-bw*.35,Y(Math.max(b.o,b.c)),bw*.7,Math.max(1,Math.abs(Y(b.o)-Y(b.c))))});
@@ -227,10 +228,14 @@ function draw(){
   if(cur)shape(cur,cur.k==="brush"||cur.k==="text"||!mp?cur.pts:[...cur.pts,mp]);
   const line=(v,c,l)=>{x.setLineDash([6,3]);x.strokeStyle=c;x.beginPath();x.moveTo(0,Y(v));x.lineTo(W-R,Y(v));x.stroke();x.setLineDash([]);x.fillStyle=c;x.fillText(l+" "+fp(v),W-R+6,Y(v)-3)};
   if(pos){line(pos.e,"#2962ff","Entrée");line(pos.sl,"#d6455d","SL");line(pos.tp,UP,"TP")}
-  const L=a[a.length-1],pv=bars[bars.length-2]||L,lp=L.c,ch=lp-pv.c,cl=ch>=0?UP:DN;
+  const L=bars[bars.length-1],pv=bars[bars.length-2]||L,lp=L.c,ch=lp-pv.c,cl=ch>=0?UP:DN;
   x.fillStyle=cl;x.fillRect(W-R,Y(lp)-9,R,18);x.fillStyle="#fff";x.fillText(fp(lp),W-R+6,Y(lp)+4);
   const tn=TFS.find(t=>t[1]===tf)[0];
   $("lg").innerHTML=`<b>${sym}</b> · SIMULÉ · ${tn} &nbsp;<span style="color:${cl}">O ${fp(L.o)} H ${fp(L.h)} L ${fp(L.l)} C ${fp(lp)} ${ch>=0?"+":""}${fp(ch)} (${ch>=0?"+":""}${(ch/pv.c*100).toFixed(2).replace(".",",")} %)</span>`;
+  if(xh&&!axd&&xh.x<W-R&&xh.y<H-B){x.setLineDash([4,4]);x.strokeStyle="#787b86";x.lineWidth=1;x.beginPath();x.moveTo(xh.x,0);x.lineTo(xh.x,H-B);x.moveTo(0,xh.y);x.lineTo(W-R,xh.y);x.stroke();x.setLineDash([]);
+    const pv2=mx-(xh.y-T)/(H-T-B)*(mx-mn),tl=fT(tx(xh.x/bw-.5+off));
+    x.fillStyle="#131722";x.fillRect(W-R,xh.y-9,R,18);x.fillStyle="#fff";x.fillText(fp(pv2),W-R+6,xh.y+4);
+    const tw=x.measureText(tl).width+12,tx0=Math.min(xh.x-tw/2,W-R-tw);x.fillStyle="#131722";x.fillRect(tx0,H-B,tw,B-2);x.fillStyle="#fff";x.fillText(tl,tx0+6,H-8)}
   $("tabt").textContent=tn;$("clock").textContent=new Date(base[p].t).toISOString().slice(0,19).replace("T"," ");
 }
 function ui(){
@@ -259,10 +264,23 @@ function open(d){
   if(pos||!base.length)return;const sl=+$("sl").value,rr=+$("rr").value,rk=+$("rk").value;if(!(sl>0&&rr>0&&rk>0))return;
   const e=base[p].c,risk=bal*rk/100;pos={d,e,sl:e-d*sl,tp:e+d*sl*rr,z:risk/sl,risk,t:base[p].t};draw();ui();
 }
-function toolUI(){document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b.dataset.tool===tool));$("cv").style.cursor=tool==="cur"?"default":"crosshair"}
+function toolUI(){document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b.dataset.tool===tool));$("cv").style.cursor="crosshair"}
 $("demo").onclick=()=>load(demoData(),"EURUSD","Données de démonstration simulées");
 $("imp").onclick=()=>$("csvf").click();
-$("csvf").onchange=async e=>{const f=e.target.files[0];if(!f)return;load(parseCSV(await f.text()),f.name.replace(/\.\w+$/,"").toUpperCase(),f.name);e.target.value=""};
+$("csvf").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value="";
+  let txt;
+  try{
+    if(/\.xlsx?$/i.test(f.name)){
+      if(!window.XLSX){$("dinfo").textContent="Lecteur Excel indisponible : exportez le fichier en CSV.";return}
+      const wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true});
+      txt=rows.map(r=>{r=r.slice();const v=r[0];
+        if(typeof v==="number"&&v>20000&&v<80000){let t=v,k=1;if(typeof r[1]==="number"&&r[1]<1){t+=r[1];k=2}r=[new Date(Math.round((t-25569)*864e5/1000)*1000).toISOString(),...r.slice(k)]}
+        return r.join(";")}).join("\n");
+    }else txt=await f.text();
+  }catch(err){$("dinfo").textContent="Fichier illisible.";return}
+  load(parseCSV(txt),f.name.replace(/\.\w+$/,"").toUpperCase(),f.name);
+};
 $("tfs").onclick=e=>{const b=e.target.closest("[data-tf]");if(!b)return;tf=+b.dataset.tf;[...$("tfs").children].forEach(x=>x.classList.toggle("on",x===b));draw()};
 $("step").onclick=stepTF;$("m5").onclick=()=>adv(p+1);$("rst").onclick=()=>base.length&&reset();
 $("play").onclick=()=>{if(!base.length)return;if(timer)return stop();$("play").textContent="⏸";timer=setInterval(()=>adv(p+1),+$("spd").value)};
@@ -278,20 +296,38 @@ function pt(e){const r=$("cv").getBoundingClientRect();return{t:tx((e.clientX-r.
 function finish(){if(cur&&cur.pts.length>=2)dr.push(cur);cur=null;tool="cur";toolUI();draw()}
 function askText(c,e){const r=$("cv").getBoundingClientRect(),i=$("txt");i.style.left=(e.clientX-r.left)+"px";i.style.top=(e.clientY-r.top)+"px";i.hidden=false;i.value="";i.focus();
   i.onkeydown=k=>{if(k.key==="Enter"){c.txt=i.value.trim();if(c.txt)dr.push(c)}if(k.key==="Enter"||k.key==="Escape"){i.hidden=true;cur=null;tool="cur";toolUI();draw()}}}
-$("cv").onmousedown=e=>{if(tool==="brush"&&base.length){cur={k:"brush",pts:[pt(e)]};down=true}};
-$("cv").onmousemove=e=>{if(!base.length||tool==="cur")return;mp=pt(e);if(down&&cur)cur.pts.push(mp);if(cur)draw()};
-addEventListener("mouseup",()=>{if(down){down=false;if(cur&&cur.pts.length>2)dr.push(cur);cur=null;draw()}});
+$("cv").onmousedown=e=>{
+  if(!base.length)return;const r=$("cv").getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(x>vp.W-vp.R){axd={y,mx:vp.mx,mn:vp.mn};return}
+  if(tool==="brush"){cur={k:"brush",pts:[pt(e)]};down=true;return}
+  if(tool==="cur")pan={x,y,sc,ym:ym&&{...ym}};
+};
+$("cv").onmousemove=e=>{
+  if(!base.length)return;const r=$("cv").getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  xh={x,y};$("cv").style.cursor=x>vp.W-vp.R?"ns-resize":"crosshair";
+  if(axd){const k=Math.max(.2,Math.min(5,1+(y-axd.y)/200)),c=(axd.mx+axd.mn)/2,h=(axd.mx-axd.mn)/2*k;ym={mx:c+h,mn:c-h}}
+  else if(pan){const L=gv.bars.length,n=Math.min(view,L);sc=Math.max(-Math.floor(n*.6),Math.min(L-n,pan.sc+(x-pan.x)/gv.bw));
+    if(pan.ym){const d=(y-pan.y)/(vp.H-vp.T-vp.B)*(pan.ym.mx-pan.ym.mn);ym={mx:pan.ym.mx+d,mn:pan.ym.mn+d}}}
+  else if(tool!=="cur"){mp=pt(e);if(down&&cur)cur.pts.push(mp)}
+  draw();
+};
+$("cv").onmouseleave=()=>{xh=null;draw()};
+addEventListener("mouseup",()=>{axd=null;pan=null;if(down){down=false;if(cur&&cur.pts.length>2)dr.push(cur);cur=null;draw()}});
 $("cv").onclick=e=>{
   if(tool==="cur"||tool==="brush"||!base.length)return;const q=pt(e);
   if(tool==="path"){(cur=cur||{k:"path",pts:[]}).pts.push(q);draw();return}
   cur=cur||{k:tool,pts:[]};cur.pts.push(q);
   if(cur.pts.length>=NEED[tool]){if(tool==="text")askText(cur,e);else{dr.push(cur);cur=null;tool="cur";toolUI()}}
   draw()};
-$("cv").ondblclick=()=>{if(tool==="path"&&cur){cur.pts.pop();finish()}};
+$("cv").ondblclick=e=>{if(tool==="path"&&cur){cur.pts.pop();finish();return}if(base.length&&e.clientX-$("cv").getBoundingClientRect().left>vp.W-vp.R){ym=null;draw()}};
 addEventListener("keydown",e=>{if(tool==="path"&&cur){if(e.key==="Enter")finish();if(e.key==="Escape"){cur=null;draw()}}});
 $("er").onclick=()=>{dr.pop();draw()};$("clr").onclick=()=>{dr=[];cur=null;draw()};
-
-$("cv").addEventListener("wheel",e=>{e.preventDefault();view=Math.max(30,Math.min(300,view+(e.deltaY>0?10:-10)));draw()},{passive:false});
+$("cv").addEventListener("wheel",e=>{
+  e.preventDefault();if(!base.length)return;const x=e.clientX-$("cv").getBoundingClientRect().left,f=e.deltaY>0?1.1:1/1.1;
+  if(x>vp.W-vp.R){const c=(vp.mx+vp.mn)/2,h=(vp.mx-vp.mn)/2*f;ym={mx:c+h,mn:c-h}}
+  else{const L=gv.bars.length,n=Math.min(view,L),idx=x/gv.bw-.5+gv.off,n2=Math.max(20,Math.min(600,Math.round(n*f))),bw2=(vp.W-vp.R)/(n2+3);view=n2;sc=Math.max(-Math.floor(n2*.6),Math.min(L-n2,L-n2-(idx-x/bw2+.5)))}
+  draw()},{passive:false});
+$("fit").onclick=()=>{sc=0;view=100;ym=null;draw()};
 addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();stepTF()}});
 addEventListener("resize",draw);
 draw();ui();
