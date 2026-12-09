@@ -36,7 +36,7 @@ select,input[type=number]{background:var(--bg);border:1px solid var(--line);bord
 .lt{overflow-y:auto;max-height:calc(100vh - 150px)}
 #txt{position:absolute;z-index:3;width:170px;background:#fff;color:#131722;border:1px solid #2962ff;border-radius:4px;padding:3px 6px}
 .chart{position:relative;flex:1;min-width:0;background:#fff;height:calc(100vh - 150px);min-height:440px}
-canvas{width:100%;height:100%;display:block}
+canvas{width:100%;height:100%;display:block;touch-action:none}
 .ov{position:absolute;top:8px;left:8px;pointer-events:none;color:#131722;font-size:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:calc(100% - 90px)}
 .ov>*{pointer-events:auto}#lg{pointer-events:none}
 .wd{background:#fff;border:1px solid #cfd3da;border-radius:10px;padding:5px 8px;box-shadow:0 1px 4px #0002}
@@ -92,7 +92,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;
   <label>R:R<input type="number" id="rr" value="2" min="0.1" step="0.1"></label>
   <button id="cls" type="button" style="border:1px solid var(--line)">Clôturer</button>
   <span id="pinfo" class="mu">Aucune position ouverte.</span><span id="stats" class="mu"></span>
-  <button id="fit" type="button" style="border:1px solid var(--line)" title="Recentrer le graphique">Recentrer</button><span class="mu">Glisser : déplacer · Molette : zoom · Axe des prix : étirer (double-clic : réinitialiser)</span><span class="sp"></span><b class="num" id="clock">–</b><span class="mu">UTC</span>
+  <button id="fit" type="button" style="border:1px solid var(--line)" title="Recentrer le graphique">Recentrer</button><span class="mu">Glisser : déplacer dans tous les sens · Molette : zoom · Axe des prix : étirer (double-clic : prix auto) · Tactile : glisser et pincer</span><span class="sp"></span><b class="num" id="clock">–</b><span class="mu">UTC</span>
 </div>
 <div class="card"><table><thead><tr><th>Date</th><th>Sens</th><th>Fin</th><th>R</th><th>Résultat</th></tr></thead><tbody id="tr"></tbody></table><div class="mu" id="tre" style="padding-top:6px">Aucun trade clôturé. Les ordres sont exécutés à la clôture de la dernière bougie M5 ; si SL et TP sont touchés dans la même bougie, le SL est retenu.</div></div>
 
@@ -101,7 +101,7 @@ const $=id=>document.getElementById(id);
 const TFS=[["D1",1440],["H4",240],["H1",60],["M30",30],["M15",15],["M5",5]];
 const SM={ob:1,fvg:1,st:1,sw:1,eq:1},NM={ob:"Order Block Detector",fvg:"Fair Value Gap",st:"Market Structure (BOS, CHoCH, MSS)",sw:"Liquidity Sweeps",eq:"Équilibre 50 %"};
 const UP="#089981",DN="#4057d6";
-let base=[],bms=3e5,p=0,tf=15,view=100,aggs={},pos=null,closed=[],bal=1e4,peak=1e4,mdd=0,timer=null,sym="–",tool="cur",dr=[],cur=null,mp=null,down=false,gv=null,vp={},sc=0,ym=null,pan=null,axd=null,xh=null,cache=null;
+let base=[],bms=3e5,p=0,tf=15,view=100,aggs={},pos=null,closed=[],bal=1e4,peak=1e4,mdd=0,timer=null,sym="–",tool="cur",dr=[],cur=null,mp=null,down=false,gv=null,vp={},sc=0,ym=null,pan=null,axd=null,xh=null,cache=null,ptrs=new Map(),pinch=null;
 const fT=t=>new Date(t).toISOString().slice(5,16).replace("T"," ");
 const fm=n=>n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const fp=v=>v.toFixed(v>=500?2:v>=50?3:5).replace(".",",");
@@ -296,23 +296,27 @@ function pt(e){const r=$("cv").getBoundingClientRect();return{t:tx((e.clientX-r.
 function finish(){if(cur&&cur.pts.length>=2)dr.push(cur);cur=null;tool="cur";toolUI();draw()}
 function askText(c,e){const r=$("cv").getBoundingClientRect(),i=$("txt");i.style.left=(e.clientX-r.left)+"px";i.style.top=(e.clientY-r.top)+"px";i.hidden=false;i.value="";i.focus();
   i.onkeydown=k=>{if(k.key==="Enter"){c.txt=i.value.trim();if(c.txt)dr.push(c)}if(k.key==="Enter"||k.key==="Escape"){i.hidden=true;cur=null;tool="cur";toolUI();draw()}}}
-$("cv").onmousedown=e=>{
+$("cv").onpointerdown=e=>{
   if(!base.length)return;const r=$("cv").getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{$("cv").setPointerCapture(e.pointerId)}catch(_){}
+  if(ptrs.size===2){pan=null;axd=null;const [a,b]=[...ptrs.values()];pinch={d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),view};return}
   if(x>vp.W-vp.R){axd={y,mx:vp.mx,mn:vp.mn};return}
   if(tool==="brush"){cur={k:"brush",pts:[pt(e)]};down=true;return}
-  if(tool==="cur")pan={x,y,sc,ym:ym&&{...ym}};
+  if(tool==="cur")pan={x,y,sc,ym:{mx:vp.mx,mn:vp.mn},v:!!ym};
 };
-$("cv").onmousemove=e=>{
+$("cv").onpointermove=e=>{
   if(!base.length)return;const r=$("cv").getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],L=gv.bars.length,n2=Math.max(20,Math.min(600,Math.round(pinch.view*pinch.d/Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)))));view=n2;sc=Math.max(-Math.floor(n2*.6),Math.min(L-n2,sc));draw();return}
   xh={x,y};$("cv").style.cursor=x>vp.W-vp.R?"ns-resize":"crosshair";
   if(axd){const k=Math.max(.2,Math.min(5,1+(y-axd.y)/200)),c=(axd.mx+axd.mn)/2,h=(axd.mx-axd.mn)/2*k;ym={mx:c+h,mn:c-h}}
   else if(pan){const L=gv.bars.length,n=Math.min(view,L);sc=Math.max(-Math.floor(n*.6),Math.min(L-n,pan.sc+(x-pan.x)/gv.bw));
-    if(pan.ym){const d=(y-pan.y)/(vp.H-vp.T-vp.B)*(pan.ym.mx-pan.ym.mn);ym={mx:pan.ym.mx+d,mn:pan.ym.mn+d}}}
+    if(pan.v||Math.abs(y-pan.y)>4){pan.v=true;const d=(y-pan.y)/(vp.H-vp.T-vp.B)*(pan.ym.mx-pan.ym.mn);ym={mx:pan.ym.mx+d,mn:pan.ym.mn+d}}}
   else if(tool!=="cur"){mp=pt(e);if(down&&cur)cur.pts.push(mp)}
   draw();
 };
-$("cv").onmouseleave=()=>{xh=null;draw()};
-addEventListener("mouseup",()=>{axd=null;pan=null;if(down){down=false;if(cur&&cur.pts.length>2)dr.push(cur);cur=null;draw()}});
+$("cv").onpointerleave=e=>{if(e.pointerType==="mouse"){xh=null;draw()}};
+const upH=e=>{ptrs.delete(e.pointerId);pinch=null;axd=null;pan=null;if(e.pointerType==="touch")xh=null;if(down){down=false;if(cur&&cur.pts.length>2)dr.push(cur);cur=null}draw()};addEventListener("pointerup",upH);addEventListener("pointercancel",upH);
 $("cv").onclick=e=>{
   if(tool==="cur"||tool==="brush"||!base.length)return;const q=pt(e);
   if(tool==="path"){(cur=cur||{k:"path",pts:[]}).pts.push(q);draw();return}
@@ -324,6 +328,7 @@ addEventListener("keydown",e=>{if(tool==="path"&&cur){if(e.key==="Enter")finish(
 $("er").onclick=()=>{dr.pop();draw()};$("clr").onclick=()=>{dr=[];cur=null;draw()};
 $("cv").addEventListener("wheel",e=>{
   e.preventDefault();if(!base.length)return;const x=e.clientX-$("cv").getBoundingClientRect().left,f=e.deltaY>0?1.1:1/1.1;
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){const L=gv.bars.length,n=Math.min(view,L),dd=e.deltaX||e.deltaY;sc=Math.max(-Math.floor(n*.6),Math.min(L-n,sc-dd/gv.bw));draw();return}
   if(x>vp.W-vp.R){const c=(vp.mx+vp.mn)/2,h=(vp.mx-vp.mn)/2*f;ym={mx:c+h,mn:c-h}}
   else{const L=gv.bars.length,n=Math.min(view,L),idx=x/gv.bw-.5+gv.off,n2=Math.max(20,Math.min(600,Math.round(n*f))),bw2=(vp.W-vp.R)/(n2+3);view=n2;sc=Math.max(-Math.floor(n2*.6),Math.min(L-n2,L-n2-(idx-x/bw2+.5)))}
   draw()},{passive:false});
