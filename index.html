@@ -192,16 +192,20 @@ function draw(){
   x.font="11px IBM Plex Sans,sans-serif";
   if(!base.length){x.fillStyle="#787b86";x.textAlign="center";x.fillText("Cliquez sur « Démo » ou importez un CSV pour commencer.",W/2,H/2);return}
   if(!cache||cache.k!==tf+"|"+p){const b0=visBars();cache={k:tf+"|"+p,b:b0,S:smc(b0),ha:heik(b0)}}
-  const bars=cache.b,S=cache.S,n=Math.min(view,bars.length),off=Math.max(0,bars.length-n-sc),a=bars.slice(off,off+n),ser=ct==="h"?cache.ha.slice(off,off+n):a,R=70,T=10,B=22,PB=B,bw=(W-R)/(n+3);
+  const bars=cache.b;if(!(view>=20))view=100;const n=Math.min(view,bars.length);sc=isFinite(sc)?Math.max(-Math.floor(n*.6),Math.min(bars.length-n,sc)):0;
+  const S=cache.S,off=Math.max(0,bars.length-n-sc),a=bars.slice(off,off+n),ser=ct==="h"?cache.ha.slice(off,off+n):a,R=70,T=10,B=22,PB=B,bw=(W-R)/(n+3);
   let mx=-Infinity,mn=Infinity;ser.forEach(b=>{if(b.h>mx)mx=b.h;if(b.l<mn)mn=b.l});
   if(pos){mx=Math.max(mx,pos.tp,pos.sl);mn=Math.min(mn,pos.tp,pos.sl)}
-  const pd=(mx-mn)*.08||1;mx+=pd;mn-=pd;if(ym){mx=ym.mx;mn=ym.mn}vp={mx,mn,T,B:PB,H,W,R};gv={bars,off,bw};
+  const pd=(mx-mn)*.08||1;mx+=pd;mn-=pd;
+  if(ym&&isFinite(ym.mx)&&isFinite(ym.mn)&&ym.mx>ym.mn&&!(mn>ym.mx||mx<ym.mn)){mx=ym.mx;mn=ym.mn}else ym=null;
+  if(!isFinite(mx)||!isFinite(mn)||mx<=mn){mx=1;mn=0}
+  vp={mx,mn,T,B:PB,H,W,R};gv={bars,off,bw};
   const X=i=>(i-off+.5)*bw,sv=v=>LOG?Math.log(v):v,Y=v=>T+(sv(mx)-sv(v))/(sv(mx)-sv(mn))*(H-T-PB);vp.Y=Y;vp.inv=y=>{const t=sv(mx)-(y-T)/(H-T-PB)*(sv(mx)-sv(mn));return LOG?Math.exp(t):t};
   x.textAlign="left";x.fillStyle="#131722";
   for(let k=0;k<=5;k++){const v=mn+(mx-mn)*k/5;x.fillText(fp(v),W-R+6,Y(v)+4)}
   x.strokeStyle="#e0e3eb";x.beginPath();x.moveTo(W-R,0);x.lineTo(W-R,H);x.moveTo(0,H-B);x.lineTo(W,H-B);x.stroke();
   const st=Math.ceil(n/6);x.textAlign="center";
-  for(let k=0;k<n;k+=st){const t=fT(a[k].t);x.fillText(tf===1440?t.slice(0,5):t,X(off+k),H-7)}
+  for(let k=0;k<a.length;k+=st){const t=fT(a[k].t);x.fillText(tf===1440?t.slice(0,5):t,X(off+k),H-7)}
   x.textAlign="left";
   if(SM.fvg)S.fv.forEach(f=>{const c=f.d>0?UP:"#f23645",x0=Math.max(0,X(f.i)-bw/2);x.fillStyle=c+"44";x.fillRect(x0,Y(f.hi),W-R-x0,Y(f.lo)-Y(f.hi))});
   if(SM.ob)S.ob.forEach(o=>{const c=o.d>0?"#4caf50":"#f23645",x0=Math.max(0,X(o.i)-bw/2);x.fillStyle=c+"3a";x.fillRect(x0,Y(o.hi),W-R-x0,Y(o.lo)-Y(o.hi));x.strokeStyle=c+"88";x.strokeRect(x0,Y(o.hi),W-R-x0,Y(o.lo)-Y(o.hi))});
@@ -349,7 +353,7 @@ $("cv").onpointermove=e=>{
   else if(mv){const q=pt(e);if(mv.h!=null)dr[mv.i].pts[mv.h]=q;else{const dt=q.t-mv.p0.t,dp=q.p-mv.p0.p;dr[mv.i].pts=mv.pts0.map(o=>({t:o.t+dt,p:o.p+dp}))}}
   else if(axd){const k=Math.max(.2,Math.min(5,1+(y-axd.y)/200)),c=(axd.mx+axd.mn)/2,h=(axd.mx-axd.mn)/2*k;ym={mx:c+h,mn:c-h}}
   else if(pan){const L=gv.bars.length,n=Math.min(view,L);sc=Math.max(-Math.floor(n*.6),Math.min(L-n,pan.sc+(x-pan.x)/gv.bw));
-    if(pan.v||Math.abs(y-pan.y)>4){pan.v=true;const d=(y-pan.y)/(vp.H-vp.T-vp.B)*(pan.ym.mx-pan.ym.mn);ym={mx:pan.ym.mx+d,mn:pan.ym.mn+d}}}
+    if(pan.v||Math.abs(y-pan.y)>10){pan.v=true;const d=(y-pan.y)/(vp.H-vp.T-vp.B)*(pan.ym.mx-pan.ym.mn);ym={mx:pan.ym.mx+d,mn:pan.ym.mn+d}}}
   else if(tool!=="cur"){mp=pt(e);if(down&&cur)cur.pts.push(mp)}
   draw();
 };
