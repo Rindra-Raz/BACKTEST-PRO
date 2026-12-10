@@ -37,6 +37,7 @@ select,input[type=number]{background:var(--bg);border:1px solid var(--line);bord
 #txt{position:absolute;z-index:3;width:170px;background:#fff;color:#131722;border:1px solid #2962ff;border-radius:4px;padding:3px 6px}
 .chart{position:relative;flex:1;min-width:0;background:#fff;height:calc(100vh - 150px);min-height:440px}
 canvas{width:100%;height:100%;display:block;touch-action:none}
+canvas.dk{filter:invert(1) hue-rotate(180deg)}.chart.dk{background:#131722}.chart.dk .ov{color:#d1d4dc}.chart.dk .wd{background:#1e222d;border-color:#363a45}.chart.dk .wt{color:#9db2bd}
 .ov{position:absolute;top:8px;left:8px;pointer-events:none;color:#131722;font-size:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:calc(100% - 90px)}
 .ov>*{pointer-events:auto}#lg{pointer-events:none}
 .wd{background:#fff;border:1px solid #cfd3da;border-radius:10px;padding:5px 8px;box-shadow:0 1px 4px #0002}
@@ -58,12 +59,12 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;
   <span class="logo" aria-hidden="true">$</span><span class="sl">/</span><span class="nm">Rindra</span>
   <div class="tab"><span class="dot"></span><b id="tabs">Aucune donnée</b><span class="mu" id="tabt">5m</span></div>
   <span class="sp"></span>
-  <div class="pill">Trader <span class="badge">Fictif</span><b class="num" id="bal">10 000,00</b></div>
+  <select id="tz" title="Fuseau horaire"></select><button id="snap" type="button" title="Copier une capture du graphique">📷</button><button id="fs" type="button" title="Plein écran">⛶</button><div class="pill">Trader <span class="badge">Fictif</span><b class="num" id="bal">10 000,00</b></div>
 </div>
 <div class="tb">
   <span class="sym" id="sym">–</span>
   <button id="demo" type="button">Démo</button><button id="imp" type="button">Importer CSV / Excel</button><input type="file" id="csvf" accept=".csv,.txt,.xlsx,.xls" hidden>
-  <i class="sep"></i><span id="tfs"></span><i class="sep"></i>
+  <i class="sep"></i><span id="tfs"></span><i class="sep"></i><select id="ct" title="Type de graphique"><option value="c">Bougies</option><option value="b">Barres</option><option value="l">Ligne</option><option value="a">Aire</option><option value="h">Heikin-Ashi</option></select><i class="sep"></i>
   <span class="rel"><button id="indb" type="button">Indicators ▾</button>
     <div class="pop" id="ind" hidden>
       <label><input type="checkbox" data-k="ob" checked>Order Block Detector</label>
@@ -71,15 +72,18 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;
       <label><input type="checkbox" data-k="st" checked>BOS / CHoCH / MSS</label>
       <label><input type="checkbox" data-k="sw" checked>Liquidity Sweeps</label>
       <label><input type="checkbox" data-k="eq" checked>Équilibre 50 %</label>
+      <label><input type="checkbox" data-k="kz">Killzones (heure de New York)</label>
+      <label><input type="checkbox" data-k="pd">PDH / PDL</label>
     </div></span>
   <i class="sep"></i>
   <b style="padding:0 4px">⏪ Replay</b>
   <button id="rst" type="button" title="Recommencer">⏮</button><button id="play" type="button" title="Lecture">▶</button><button id="step" type="button" title="Bougie suivante (flèche droite)">⏭</button><button id="m5" type="button" title="Avancer d’une bougie de la plus petite unité">+1 bougie</button>
   <select id="spd"><option value="500">Lent</option><option value="200" selected>Normal</option><option value="50">Rapide</option></select>
+  <input type="date" id="goto" title="Aller à une date" style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;color:var(--tx)">
   <span class="sp"></span><span class="mu" id="dinfo">Chargez des données (CSV ou Excel : date, open, high, low, close).</span>
 </div>
 <div class="body">
-  <nav class="lt"><button data-tool="cur" class="on" title="Curseur" type="button">➤</button><button data-tool="tl" title="Ligne de tendance" type="button">╱</button><button data-tool="ray" title="Demi-droite" type="button">↗</button><button data-tool="hl" title="Ligne horizontale" type="button">―</button><button data-tool="vl" title="Ligne verticale" type="button">│</button><button data-tool="rect" title="Rectangle" type="button">▭</button><button data-tool="path" title="Chemin (Entrée ou double-clic pour terminer)" type="button">⌇</button><button data-tool="brush" title="Pinceau" type="button">✎</button><button data-tool="fib" title="Retracement de Fibonacci" type="button" style="font-size:11px;font-weight:600">Fib</button><button data-tool="meas" title="Règle de mesure" type="button">↔</button><button data-tool="text" title="Texte" type="button">T</button><i class="sep" style="width:20px;height:1px;margin:4px 0"></i><button id="er" title="Annuler le dernier dessin" type="button">↶</button><button id="clr" title="Tout effacer" type="button">🗑</button></nav>
+  <nav class="lt"><button data-tool="cur" class="on" title="Curseur" type="button">➤</button><button data-tool="tl" title="Ligne de tendance" type="button">╱</button><button data-tool="ray" title="Demi-droite" type="button">↗</button><button data-tool="hl" title="Ligne horizontale" type="button">―</button><button data-tool="vl" title="Ligne verticale" type="button">│</button><button data-tool="rect" title="Rectangle" type="button">▭</button><button data-tool="path" title="Chemin (Entrée ou double-clic pour terminer)" type="button">⌇</button><button data-tool="brush" title="Pinceau" type="button">✎</button><button data-tool="fib" title="Retracement de Fibonacci" type="button" style="font-size:11px;font-weight:600">Fib</button><button data-tool="meas" title="Règle de mesure" type="button">↔</button><button data-tool="ch" title="Canal parallèle (3 clics)" type="button">⫽</button><button data-tool="arrow" title="Flèche" type="button">→</button><button data-tool="ell" title="Ellipse" type="button">◯</button><button data-tool="pos" title="Position long/short (entrée puis objectif)" type="button" style="font-size:11px;font-weight:600">L/S</button><button data-tool="pf" title="Fourchette d’Andrews (3 clics)" type="button">ψ</button><button data-tool="text" title="Texte" type="button">T</button><i class="sep" style="width:20px;height:1px;margin:4px 0"></i><button id="er" title="Annuler le dernier dessin" type="button">↶</button><button id="clr" title="Tout effacer" type="button">🗑</button></nav>
   <div class="chart"><canvas id="cv"></canvas><input id="txt" hidden placeholder="Texte, puis Entrée">
     <div class="ov"><div id="lg"></div>
       <div class="wd"><div class="wt">Trading fictif <span>● Simulé</span></div>
@@ -92,17 +96,25 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;
   <label>R:R<input type="number" id="rr" value="2" min="0.1" step="0.1"></label>
   <button id="cls" type="button" style="border:1px solid var(--line)">Clôturer</button>
   <span id="pinfo" class="mu">Aucune position ouverte.</span><span id="stats" class="mu"></span>
-  <button id="fit" type="button" style="border:1px solid var(--line)" title="Recentrer le graphique">Recentrer</button><span class="mu">Glisser : déplacer dans tous les sens · Molette : zoom · Axe des prix : étirer (double-clic : prix auto) · Tactile : glisser et pincer</span><span class="sp"></span><b class="num" id="clock">–</b><span class="mu">UTC</span>
+  <button id="fit" type="button" style="border:1px solid var(--line)" title="Recentrer le graphique">Recentrer</button><span class="mu">Glisser : déplacer dans tous les sens · Molette : zoom · Axe des prix : étirer (double-clic : prix auto) · Tactile : glisser et pincer</span><span class="sp"></span><b class="num" id="clock">–</b><span class="mu" id="tzl">UTC+3</span>
+</div>
+<div class="bt">
+  <label>Dessin<input type="color" id="col" value="#2962ff" style="width:34px;height:24px;padding:0;border:0;background:none"></label>
+  <select id="wd2" title="Épaisseur"><option value="1">1 px</option><option value="1.5" selected>1,5 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option></select>
+  <button id="logb" type="button" style="border:1px solid var(--line)">Échelle log</button><button id="dk" type="button" style="border:1px solid var(--line)">Graphique sombre</button>
+  <i class="sep"></i><select id="ot"><option value="limit">Limite</option><option value="stop">Stop</option></select><input type="number" id="op" step="any" placeholder="Prix">
+  <button id="ob" type="button" style="border:1px solid var(--line)">Ordre achat</button><button id="os" type="button" style="border:1px solid var(--line)">Ordre vente</button><button id="al" type="button" style="border:1px solid var(--line)">Alerte</button><button id="oc" type="button" style="border:1px solid var(--line)">Annuler ordres et alertes</button><button id="pc" type="button" style="border:1px solid var(--line)">Clôturer 50 %</button>
 </div>
 <div class="card"><table><thead><tr><th>Date</th><th>Sens</th><th>Fin</th><th>R</th><th>Résultat</th></tr></thead><tbody id="tr"></tbody></table><div class="mu" id="tre" style="padding-top:6px">Aucun trade clôturé. Les ordres sont exécutés à la clôture de la dernière bougie M5 ; si SL et TP sont touchés dans la même bougie, le SL est retenu.</div></div>
 
 <script>
 const $=id=>document.getElementById(id);
 const TFS=[["D1",1440],["H4",240],["H1",60],["M30",30],["M15",15],["M5",5]];
-const SM={ob:1,fvg:1,st:1,sw:1,eq:1},NM={ob:"Order Block Detector",fvg:"Fair Value Gap",st:"Market Structure (BOS, CHoCH, MSS)",sw:"Liquidity Sweeps",eq:"Équilibre 50 %"};
+const SM={ob:1,fvg:1,st:1,sw:1,eq:1,kz:0,pd:0},NM={ob:"Order Block Detector",fvg:"Fair Value Gap",st:"Market Structure (BOS, CHoCH, MSS)",sw:"Liquidity Sweeps",eq:"Équilibre 50 %",kz:"Killzones (NY)",pd:"PDH / PDL"};
+let ct="c",OFF=3,drag=null,LOG=0,DARK=0,sel=null,mv=null,orders=[],alerts=[];
 const UP="#089981",DN="#4057d6";
 let base=[],bms=3e5,p=0,tf=15,view=100,aggs={},pos=null,closed=[],bal=1e4,peak=1e4,mdd=0,timer=null,sym="–",tool="cur",dr=[],cur=null,mp=null,down=false,gv=null,vp={},sc=0,ym=null,pan=null,axd=null,xh=null,cache=null,ptrs=new Map(),pinch=null;
-const fT=t=>new Date(t).toISOString().slice(5,16).replace("T"," ");
+const fT=t=>new Date(t+OFF*36e5).toISOString().slice(5,16).replace("T"," ");
 const fm=n=>n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const fp=v=>v.toFixed(v>=500?2:v>=50?3:5).replace(".",",");
 function demoData(){
@@ -133,7 +145,7 @@ function load(d,name,label){
   reset();
 }
 function reset(){
-  stop();pos=null;closed=[];bal=peak=1e4;mdd=0;sc=0;ym=null;cache=null;
+  stop();pos=null;closed=[];orders=[];alerts=[];sel=null;bal=peak=1e4;mdd=0;sc=0;ym=null;cache=null;
   const i=base.findIndex(b=>b.t>=base[0].t+21*864e5);p=i>0&&i<base.length-50?i:Math.floor(base.length*.3);
   [...$("tfs").children].forEach(b=>b.classList.toggle("on",+b.dataset.tf===tf));draw();ui();
 }
@@ -179,12 +191,12 @@ function draw(){
   const x=cv.getContext("2d");x.setTransform(dp,0,0,dp,0,0);x.fillStyle="#fff";x.fillRect(0,0,W,H);
   x.font="11px IBM Plex Sans,sans-serif";
   if(!base.length){x.fillStyle="#787b86";x.textAlign="center";x.fillText("Cliquez sur « Démo » ou importez un CSV pour commencer.",W/2,H/2);return}
-  if(!cache||cache.k!==tf+"|"+p){const b0=visBars();cache={k:tf+"|"+p,b:b0,S:smc(b0)}}
-  const bars=cache.b,S=cache.S,n=Math.min(view,bars.length),off=Math.max(0,bars.length-n-sc),a=bars.slice(off,off+n),R=70,T=10,B=22,bw=(W-R)/(n+3);
-  let mx=-Infinity,mn=Infinity;a.forEach(b=>{if(b.h>mx)mx=b.h;if(b.l<mn)mn=b.l});
+  if(!cache||cache.k!==tf+"|"+p){const b0=visBars();cache={k:tf+"|"+p,b:b0,S:smc(b0),ha:heik(b0)}}
+  const bars=cache.b,S=cache.S,n=Math.min(view,bars.length),off=Math.max(0,bars.length-n-sc),a=bars.slice(off,off+n),ser=ct==="h"?cache.ha.slice(off,off+n):a,R=70,T=10,B=22,PB=B,bw=(W-R)/(n+3);
+  let mx=-Infinity,mn=Infinity;ser.forEach(b=>{if(b.h>mx)mx=b.h;if(b.l<mn)mn=b.l});
   if(pos){mx=Math.max(mx,pos.tp,pos.sl);mn=Math.min(mn,pos.tp,pos.sl)}
-  const pd=(mx-mn)*.08||1;mx+=pd;mn-=pd;if(ym){mx=ym.mx;mn=ym.mn}vp={mx,mn,T,B,H,W,R};gv={bars,off,bw};
-  const X=i=>(i-off+.5)*bw,Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+  const pd=(mx-mn)*.08||1;mx+=pd;mn-=pd;if(ym){mx=ym.mx;mn=ym.mn}vp={mx,mn,T,B:PB,H,W,R};gv={bars,off,bw};
+  const X=i=>(i-off+.5)*bw,sv=v=>LOG?Math.log(v):v,Y=v=>T+(sv(mx)-sv(v))/(sv(mx)-sv(mn))*(H-T-PB);vp.Y=Y;vp.inv=y=>{const t=sv(mx)-(y-T)/(H-T-PB)*(sv(mx)-sv(mn));return LOG?Math.exp(t):t};
   x.textAlign="left";x.fillStyle="#131722";
   for(let k=0;k<=5;k++){const v=mn+(mx-mn)*k/5;x.fillText(fp(v),W-R+6,Y(v)+4)}
   x.strokeStyle="#e0e3eb";x.beginPath();x.moveTo(W-R,0);x.lineTo(W-R,H);x.moveTo(0,H-B);x.lineTo(W,H-B);x.stroke();
@@ -197,20 +209,27 @@ function draw(){
   if(SM.st)S.ev.forEach(e=>{if(e.i<off)return;const x1=Math.max(0,X(e.f)),x2=X(e.i),y=Y(e.p);
     x.setLineDash([5,4]);x.strokeStyle="#33a6ff";x.beginPath();x.moveTo(x1,y);x.lineTo(x2,y);x.stroke();x.setLineDash([]);
     x.fillStyle="#1a73c9";x.textAlign="center";x.fillText(e.ty,(x1+x2)/2,e.d>0?y-4:y+12);x.textAlign="left"});
-  a.forEach((b,k)=>{const cx=X(off+k),c=b.c>=b.o?UP:DN;x.strokeStyle=x.fillStyle=c;
+  if(SM.kz&&tf<=60){const KZ=[[19,24,"Asie","#9e9e9e"],[2,5,"Londres","#ff8a3d"],[7,10,"New York","#2962ff"],[10,12,"London Close","#ab47bc"]];let run=null;
+    const fin=()=>{if(run){x.fillStyle=run.c+"26";x.fillRect(run.x0,0,run.x1-run.x0,H-PB);x.fillStyle=run.c;x.textAlign="left";x.fillText(run.n,run.x0+3,T+24);run=null}};
+    a.forEach((b,k)=>{const h=(((b.t/36e5+usOff(b.t))%24)+24)%24,z=KZ.find(q=>h>=q[0]&&h<q[1]);
+      if(z){const cx=X(off+k);if(run&&run.n===z[2])run.x1=cx+bw/2;else{fin();run={n:z[2],c:z[3],x0:cx-bw/2,x1:cx+bw/2}}}else fin()});fin()}
+  if(SM.pd){const A=aggs[1440]||(aggs[1440]=agg(1440));let lo=0,hi=A.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(A[m].i0<=p)lo=m;else hi=m-1}
+    const q=A[lo-1];if(q)[[q.h,"PDH"],[q.l,"PDL"]].forEach(([v,l])=>{x.setLineDash([6,4]);x.strokeStyle="#787b86";x.beginPath();x.moveTo(0,Y(v));x.lineTo(W-R,Y(v));x.stroke();x.setLineDash([]);x.fillStyle="#787b86";x.fillText(l+" "+fp(v),4,Y(v)-3)})}
+  if(ct==="l"||ct==="a"){x.beginPath();ser.forEach((b,k)=>k?x.lineTo(X(off+k),Y(b.c)):x.moveTo(X(off+k),Y(b.c)));x.strokeStyle="#2962ff";x.lineWidth=2;x.stroke();x.lineWidth=1;if(ct==="a"){x.lineTo(X(off+ser.length-1),H-PB);x.lineTo(X(off),H-PB);x.closePath();x.fillStyle="#2962ff22";x.fill()}}
+  ser.forEach((b,k)=>{if(ct==="l"||ct==="a")return;const cx=X(off+k),c=b.c>=b.o?UP:DN;x.strokeStyle=x.fillStyle=c;
     x.beginPath();x.moveTo(cx,Y(b.h));x.lineTo(cx,Y(b.l));x.stroke();
-    x.fillRect(cx-bw*.35,Y(Math.max(b.o,b.c)),bw*.7,Math.max(1,Math.abs(Y(b.o)-Y(b.c))))});
+    if(ct==="b"){x.lineWidth=1.5;x.beginPath();x.moveTo(cx-bw*.35,Y(b.o));x.lineTo(cx,Y(b.o));x.moveTo(cx,Y(b.c));x.lineTo(cx+bw*.35,Y(b.c));x.stroke();x.lineWidth=1}else x.fillRect(cx-bw*.35,Y(Math.max(b.o,b.c)),bw*.7,Math.max(1,Math.abs(Y(b.o)-Y(b.c))))});
   if(SM.sw)S.sw.forEach(s=>{if(s.i<off)return;const b=bars[s.i],cx=X(s.i),y=s.d>0?Y(b.h)-9:Y(b.l)+9;
     x.fillStyle="#e8590c";x.beginPath();x.arc(cx,y,3.5,0,7);x.fill();x.textAlign="center";x.fillText("Sweep",cx,s.d>0?y-6:y+14);x.textAlign="left"});
   const P=q=>({x:X(ix(q.t)),y:Y(q.p)});
   const shape=(d,pts)=>{
     const s=pts.map(P),a=s[0],b=s[1],ln=(x1,y1,x2,y2)=>{x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke()};
-    x.lineWidth=1.5;x.setLineDash([]);x.strokeStyle=x.fillStyle="#2962ff";
+    x.lineWidth=d.w||1.5;x.setLineDash([]);x.strokeStyle=x.fillStyle=d.col||"#2962ff";
     if(d.k==="tl"&&b)ln(a.x,a.y,b.x,b.y);
     else if(d.k==="ray"&&b){const dx=b.x-a.x,xe=W-R;if(dx>0)ln(a.x,a.y,xe,a.y+(b.y-a.y)/dx*(xe-a.x));else ln(a.x,a.y,b.x,b.y)}
     else if(d.k==="hl"){ln(0,a.y,W-R,a.y);x.fillText(fp(pts[0].p),W-R+6,a.y-3)}
     else if(d.k==="vl")ln(a.x,0,a.x,H-B);
-    else if(d.k==="rect"&&b){x.fillStyle="#2962ff22";x.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);x.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)}
+    else if(d.k==="rect"&&b){x.fillStyle=(d.col||"#2962ff")+"22";x.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);x.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)}
     else if(d.k==="path"||d.k==="brush"){x.beginPath();s.forEach((q,i)=>i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y));x.stroke()}
     else if(d.k==="text"){x.fillStyle="#131722";x.font="13px IBM Plex Sans,sans-serif";x.fillText(d.txt||"",a.x,a.y)}
     else if(d.k==="fib"&&b){
@@ -222,21 +241,30 @@ function draw(){
       const dp=pts[1].p-pts[0].p,pc=dp/pts[0].p*100,nb=Math.round(Math.abs(ix(pts[1].t)-ix(pts[0].t))),c=dp>=0?"#089981":"#f23645",lb=(dp>=0?"+":"")+fp(dp)+" ("+pc.toFixed(2).replace(".",",")+" %) · "+nb+" bougies";
       x.fillStyle=c+"22";x.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);x.strokeStyle=c;x.setLineDash([4,3]);ln(a.x,a.y,b.x,b.y);x.setLineDash([]);
       const w=x.measureText(lb).width+12;x.fillStyle=c;x.fillRect(b.x+6,b.y-10,w,20);x.fillStyle="#fff";x.fillText(lb,b.x+12,b.y+4)}
+    else if(d.k==="ch"&&b){ln(a.x,a.y,b.x,b.y);const c=s[2];if(c){const m=(b.y-a.y)/((b.x-a.x)||1e-9),o=c.y-(a.y+m*(c.x-a.x));ln(a.x,a.y+o,b.x,b.y+o);x.fillStyle=(d.col||"#2962ff")+"18";x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(b.x,b.y+o);x.lineTo(a.x,a.y+o);x.fill()}}
+    else if(d.k==="arrow"&&b){ln(a.x,a.y,b.x,b.y);const an=Math.atan2(b.y-a.y,b.x-a.x);x.beginPath();x.moveTo(b.x,b.y);x.lineTo(b.x-11*Math.cos(an-.4),b.y-11*Math.sin(an-.4));x.lineTo(b.x-11*Math.cos(an+.4),b.y-11*Math.sin(an+.4));x.closePath();x.fill()}
+    else if(d.k==="ell"&&b){x.beginPath();x.ellipse((a.x+b.x)/2,(a.y+b.y)/2,Math.abs(b.x-a.x)/2+.1,Math.abs(b.y-a.y)/2+.1,0,0,7);x.fillStyle=(d.col||"#2962ff")+"22";x.fill();x.stroke()}
+    else if(d.k==="pf"&&b){const c=s[2];if(!c)ln(a.x,a.y,b.x,b.y);else{const m={x:(b.x+c.x)/2,y:(b.y+c.y)/2},dx=m.x-a.x,dy=m.y-a.y;if(dx>0){[a,b,c].forEach((q,i)=>{x.lineWidth=i?1:2;const k=(W-R-q.x)/dx;ln(q.x,q.y,W-R,q.y+dy*k)});x.lineWidth=1;ln(b.x,b.y,c.x,c.y)}}}
+    else if(d.k==="pos"&&b){const rr=+$("rr").value||2,e=pts[0].p,t=pts[1].p,sp=e-(t-e)/rr,ys=Y(sp),xr=Math.max(b.x,a.x+90);
+      x.fillStyle="#08998133";x.fillRect(a.x,Math.min(a.y,b.y),xr-a.x,Math.abs(b.y-a.y));x.fillStyle="#f2364533";x.fillRect(a.x,Math.min(a.y,ys),xr-a.x,Math.abs(ys-a.y));
+      x.strokeStyle="#787b86";ln(a.x,a.y,xr,a.y);x.fillStyle="#131722";x.fillText((t>e?"Long":"Short")+" · R:R "+rr+" · TP "+fp(t)+" · SL "+fp(sp),a.x+4,Math.min(a.y,b.y)+12)}
     x.lineWidth=1;x.setLineDash([]);x.font="11px IBM Plex Sans,sans-serif";
   };
-  dr.forEach(d=>shape(d,d.pts));
+  gv.P=P;dr.forEach(d=>shape(d,d.pts));
+  if(sel!=null&&dr[sel])dr[sel].pts.forEach(q=>{const s=P(q);x.fillStyle="#fff";x.strokeStyle="#2962ff";x.lineWidth=1.5;x.fillRect(s.x-4,s.y-4,8,8);x.strokeRect(s.x-4,s.y-4,8,8);x.lineWidth=1});
   if(cur)shape(cur,cur.k==="brush"||cur.k==="text"||!mp?cur.pts:[...cur.pts,mp]);
   const line=(v,c,l)=>{x.setLineDash([6,3]);x.strokeStyle=c;x.beginPath();x.moveTo(0,Y(v));x.lineTo(W-R,Y(v));x.stroke();x.setLineDash([]);x.fillStyle=c;x.fillText(l+" "+fp(v),W-R+6,Y(v)-3)};
   if(pos){line(pos.e,"#2962ff","Entrée");line(pos.sl,"#d6455d","SL");line(pos.tp,UP,"TP")}
+  orders.forEach(o=>line(o.pr,"#ff8a3d",(o.t==="limit"?"Limite ":"Stop ")+(o.d>0?"achat":"vente")));alerts.forEach(a=>line(a.pr,"#e8590c","Alerte"));
   const L=bars[bars.length-1],pv=bars[bars.length-2]||L,lp=L.c,ch=lp-pv.c,cl=ch>=0?UP:DN;
   x.fillStyle=cl;x.fillRect(W-R,Y(lp)-9,R,18);x.fillStyle="#fff";x.fillText(fp(lp),W-R+6,Y(lp)+4);
   const tn=TFS.find(t=>t[1]===tf)[0];
   $("lg").innerHTML=`<b>${sym}</b> · SIMULÉ · ${tn} &nbsp;<span style="color:${cl}">O ${fp(L.o)} H ${fp(L.h)} L ${fp(L.l)} C ${fp(lp)} ${ch>=0?"+":""}${fp(ch)} (${ch>=0?"+":""}${(ch/pv.c*100).toFixed(2).replace(".",",")} %)</span>`;
   if(xh&&!axd&&xh.x<W-R&&xh.y<H-B){x.setLineDash([4,4]);x.strokeStyle="#787b86";x.lineWidth=1;x.beginPath();x.moveTo(xh.x,0);x.lineTo(xh.x,H-B);x.moveTo(0,xh.y);x.lineTo(W-R,xh.y);x.stroke();x.setLineDash([]);
-    const pv2=mx-(xh.y-T)/(H-T-B)*(mx-mn),tl=fT(tx(xh.x/bw-.5+off));
+    const pv2=vp.inv(xh.y),tl=fT(tx(xh.x/bw-.5+off));
     x.fillStyle="#131722";x.fillRect(W-R,xh.y-9,R,18);x.fillStyle="#fff";x.fillText(fp(pv2),W-R+6,xh.y+4);
     const tw=x.measureText(tl).width+12,tx0=Math.min(xh.x-tw/2,W-R-tw);x.fillStyle="#131722";x.fillRect(tx0,H-B,tw,B-2);x.fillStyle="#fff";x.fillText(tl,tx0+6,H-8)}
-  $("tabt").textContent=tn;$("clock").textContent=new Date(base[p].t).toISOString().slice(0,19).replace("T"," ");
+  $("tabt").textContent=tn;$("clock").textContent=new Date(base[p].t+OFF*36e5).toISOString().slice(0,19).replace("T"," ");$("tzl").textContent="UTC"+(OFF>=0?"+":"")+OFF;
 }
 function ui(){
   const w=closed.filter(t=>t.pnl>0).length,ar=closed.length?closed.reduce((s,t)=>s+t.r,0)/closed.length:0;
@@ -251,7 +279,10 @@ function ui(){
 function closeP(px,why){const pnl=(px-pos.e)*pos.d*pos.z;bal+=pnl;peak=Math.max(peak,bal);mdd=Math.max(mdd,(peak-bal)/peak*100);closed.push({d:pos.d,pnl,r:pnl/pos.risk,why,t:pos.t});pos=null}
 function adv(q){
   q=Math.min(q,base.length-1);
-  for(let i=p+1;i<=q&&pos;i++){const c=base[i],sl=pos.d>0?c.l<=pos.sl:c.h>=pos.sl,tp=pos.d>0?c.h>=pos.tp:c.l<=pos.tp;if(sl)closeP(pos.sl,"SL");else if(tp)closeP(pos.tp,"TP")}
+  for(let i=p+1;i<=q;i++){const c=base[i];
+    if(pos){const sl=pos.d>0?c.l<=pos.sl:c.h>=pos.sl,tp=pos.d>0?c.h>=pos.tp:c.l<=pos.tp;if(sl)closeP(pos.sl,"SL");else if(tp)closeP(pos.tp,"TP")}
+    if(!pos){const k=orders.findIndex(o=>o.d>0?(o.t==="limit"?c.l<=o.pr:c.h>=o.pr):(o.t==="limit"?c.h>=o.pr:c.l<=o.pr));if(k>=0){const o=orders.splice(k,1)[0],risk=bal*o.rk/100;pos={d:o.d,e:o.pr,sl:o.pr-o.d*o.sl,tp:o.pr+o.d*o.sl*o.rr,z:risk/o.sl,risk,t:c.t}}}
+    const ah=alerts.findIndex(a=>c.l<=a.pr&&c.h>=a.pr);if(ah>=0){const a=alerts.splice(ah,1)[0];$("dinfo").textContent="Alerte atteinte : "+fp(a.pr);q=i;stop();break}}
   p=q;draw();ui();if(p>=base.length-1)stop();
 }
 function stepTF(){
@@ -288,11 +319,11 @@ $("spd").onchange=()=>{if(timer){stop();$("play").click()}};
 $("buy").onclick=()=>open(1);$("sell").onclick=()=>open(-1);$("cls").onclick=()=>{if(pos){closeP(base[p].c,"Manuel");draw();ui()}};
 $("indb").onclick=()=>$("ind").hidden=!$("ind").hidden;
 document.querySelectorAll("[data-k]").forEach(c=>c.onchange=()=>{SM[c.dataset.k]=c.checked?1:0;draw();ui()});
-document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;cur=null;toolUI();draw()});
-const NEED={tl:2,ray:2,hl:1,vl:1,rect:2,fib:2,meas:2,text:1};
+document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;cur=null;sel=null;toolUI();draw()});
+const NEED={tl:2,ray:2,hl:1,vl:1,rect:2,fib:2,meas:2,text:1,ch:3,arrow:2,ell:2,pos:2,pf:3};
 function ix(t){const b=gv.bars,m=tf*6e4;let lo=0,hi=b.length-1;if(t<b[0].t)return(t-b[0].t)/m;if(t>=b[hi].t)return hi+(t-b[hi].t)/m;while(lo<hi){const k=(lo+hi+1)>>1;if(b[k].t<=t)lo=k;else hi=k-1}return lo+(t-b[lo].t)/(b[lo+1].t-b[lo].t)}
 function tx(i){const b=gv.bars,n=b.length,m=tf*6e4;if(i<0)return b[0].t+i*m;if(i>=n-1)return b[n-1].t+(i-n+1)*m;const k=Math.floor(i);return b[k].t+(i-k)*(b[k+1].t-b[k].t)}
-function pt(e){const r=$("cv").getBoundingClientRect();return{t:tx((e.clientX-r.left)/gv.bw-.5+gv.off),p:vp.mx-(e.clientY-r.top-vp.T)/(vp.H-vp.T-vp.B)*(vp.mx-vp.mn)}}
+function pt(e){const r=$("cv").getBoundingClientRect();return{t:tx((e.clientX-r.left)/gv.bw-.5+gv.off),p:vp.inv(e.clientY-r.top)}}
 function finish(){if(cur&&cur.pts.length>=2)dr.push(cur);cur=null;tool="cur";toolUI();draw()}
 function askText(c,e){const r=$("cv").getBoundingClientRect(),i=$("txt");i.style.left=(e.clientX-r.left)+"px";i.style.top=(e.clientY-r.top)+"px";i.hidden=false;i.value="";i.focus();
   i.onkeydown=k=>{if(k.key==="Enter"){c.txt=i.value.trim();if(c.txt)dr.push(c)}if(k.key==="Enter"||k.key==="Escape"){i.hidden=true;cur=null;tool="cur";toolUI();draw()}}}
@@ -300,32 +331,39 @@ $("cv").onpointerdown=e=>{
   if(!base.length)return;const r=$("cv").getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{$("cv").setPointerCapture(e.pointerId)}catch(_){}
   if(ptrs.size===2){pan=null;axd=null;const [a,b]=[...ptrs.values()];pinch={d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),view};return}
+  if(pos&&tool==="cur"&&x<=vp.W-vp.R){for(const k of["sl","tp"])if(Math.abs(y-vp.Y(pos[k]))<7){drag=k;return}}
   if(x>vp.W-vp.R){axd={y,mx:vp.mx,mn:vp.mn};return}
-  if(tool==="brush"){cur={k:"brush",pts:[pt(e)]};down=true;return}
-  if(tool==="cur")pan={x,y,sc,ym:{mx:vp.mx,mn:vp.mn},v:!!ym};
+  if(tool==="brush"){cur={k:"brush",pts:[pt(e)],col:$("col").value,w:+$("wd2").value};down=true;return}
+  if(tool==="cur"){
+    if(sel!=null&&dr[sel]){const hh=dr[sel].pts.findIndex(q=>{const s=gv.P(q);return Math.hypot(s.x-x,s.y-y)<8});if(hh>=0){mv={i:sel,h:hh};return}}
+    const hi=hitD(x,y);if(hi>=0){sel=hi;mv={i:hi,h:null,p0:pt(e),pts0:dr[hi].pts.map(q=>({...q}))};syncSty();draw();return}
+    if(sel!=null){sel=null;draw()}
+    pan={x,y,sc,ym:{mx:vp.mx,mn:vp.mn},v:!!ym}}
 };
 $("cv").onpointermove=e=>{
   if(!base.length)return;const r=$("cv").getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],L=gv.bars.length,n2=Math.max(20,Math.min(600,Math.round(pinch.view*pinch.d/Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)))));view=n2;sc=Math.max(-Math.floor(n2*.6),Math.min(L-n2,sc));draw();return}
   xh={x,y};$("cv").style.cursor=x>vp.W-vp.R?"ns-resize":"crosshair";
-  if(axd){const k=Math.max(.2,Math.min(5,1+(y-axd.y)/200)),c=(axd.mx+axd.mn)/2,h=(axd.mx-axd.mn)/2*k;ym={mx:c+h,mn:c-h}}
+  if(drag){const v=vp.inv(y);if(drag==="sl"?(pos.d>0?v<pos.e:v>pos.e):(pos.d>0?v>pos.e:v<pos.e)){pos[drag]=v;if(drag==="sl")pos.z=pos.risk/Math.abs(pos.e-v);ui()}}
+  else if(mv){const q=pt(e);if(mv.h!=null)dr[mv.i].pts[mv.h]=q;else{const dt=q.t-mv.p0.t,dp=q.p-mv.p0.p;dr[mv.i].pts=mv.pts0.map(o=>({t:o.t+dt,p:o.p+dp}))}}
+  else if(axd){const k=Math.max(.2,Math.min(5,1+(y-axd.y)/200)),c=(axd.mx+axd.mn)/2,h=(axd.mx-axd.mn)/2*k;ym={mx:c+h,mn:c-h}}
   else if(pan){const L=gv.bars.length,n=Math.min(view,L);sc=Math.max(-Math.floor(n*.6),Math.min(L-n,pan.sc+(x-pan.x)/gv.bw));
     if(pan.v||Math.abs(y-pan.y)>4){pan.v=true;const d=(y-pan.y)/(vp.H-vp.T-vp.B)*(pan.ym.mx-pan.ym.mn);ym={mx:pan.ym.mx+d,mn:pan.ym.mn+d}}}
   else if(tool!=="cur"){mp=pt(e);if(down&&cur)cur.pts.push(mp)}
   draw();
 };
 $("cv").onpointerleave=e=>{if(e.pointerType==="mouse"){xh=null;draw()}};
-const upH=e=>{ptrs.delete(e.pointerId);pinch=null;axd=null;pan=null;if(e.pointerType==="touch")xh=null;if(down){down=false;if(cur&&cur.pts.length>2)dr.push(cur);cur=null}draw()};addEventListener("pointerup",upH);addEventListener("pointercancel",upH);
+const upH=e=>{ptrs.delete(e.pointerId);pinch=null;axd=null;pan=null;drag=null;mv=null;if(e.pointerType==="touch")xh=null;if(down){down=false;if(cur&&cur.pts.length>2)dr.push(cur);cur=null}draw()};addEventListener("pointerup",upH);addEventListener("pointercancel",upH);
 $("cv").onclick=e=>{
   if(tool==="cur"||tool==="brush"||!base.length)return;const q=pt(e);
-  if(tool==="path"){(cur=cur||{k:"path",pts:[]}).pts.push(q);draw();return}
-  cur=cur||{k:tool,pts:[]};cur.pts.push(q);
+  if(tool==="path"){(cur=cur||{k:"path",pts:[],col:$("col").value,w:+$("wd2").value}).pts.push(q);draw();return}
+  cur=cur||{k:tool,pts:[],col:$("col").value,w:+$("wd2").value};cur.pts.push(q);
   if(cur.pts.length>=NEED[tool]){if(tool==="text")askText(cur,e);else{dr.push(cur);cur=null;tool="cur";toolUI()}}
   draw()};
 $("cv").ondblclick=e=>{if(tool==="path"&&cur){cur.pts.pop();finish();return}if(base.length&&e.clientX-$("cv").getBoundingClientRect().left>vp.W-vp.R){ym=null;draw()}};
 addEventListener("keydown",e=>{if(tool==="path"&&cur){if(e.key==="Enter")finish();if(e.key==="Escape"){cur=null;draw()}}});
-$("er").onclick=()=>{dr.pop();draw()};$("clr").onclick=()=>{dr=[];cur=null;draw()};
+$("er").onclick=()=>{dr.pop();sel=null;draw()};$("clr").onclick=()=>{dr=[];cur=null;sel=null;draw()};
 $("cv").addEventListener("wheel",e=>{
   e.preventDefault();if(!base.length)return;const x=e.clientX-$("cv").getBoundingClientRect().left,f=e.deltaY>0?1.1:1/1.1;
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){const L=gv.bars.length,n=Math.min(view,L),dd=e.deltaX||e.deltaY;sc=Math.max(-Math.floor(n*.6),Math.min(L-n,sc-dd/gv.bw));draw();return}
@@ -334,6 +372,38 @@ $("cv").addEventListener("wheel",e=>{
   draw()},{passive:false});
 $("fit").onclick=()=>{sc=0;view=100;ym=null;draw()};
 addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();stepTF()}});
+function heik(b){let po,pc;return b.map((x,i)=>{const c=(x.o+x.h+x.l+x.c)/4,o=i?(po+pc)/2:(x.o+x.c)/2;po=o;pc=c;return{...x,o,c,h:Math.max(x.h,o,c),l:Math.min(x.l,o,c)}})}
+function usOff(t){const y=new Date(t).getUTCFullYear(),sun=(m,n)=>{const f=(7-new Date(Date.UTC(y,m,1)).getUTCDay())%7;return Date.UTC(y,m,1+f+7*(n-1))};return t>=sun(2,2)+7*36e5&&t<sun(10,1)+6*36e5?-4:-5}
+const saveSet=()=>{try{localStorage.setItem("rindra-set",JSON.stringify({tz:OFF,ct,sm:SM}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem("rindra-set")||"{}");if(s.tz!=null)OFF=s.tz;if(s.ct)ct=s.ct;Object.assign(SM,s.sm||{});["sma","e50","e200","bb","rsi"].forEach(k=>delete SM[k])}catch(e){}
+$("tz").innerHTML=Array.from({length:27},(_,i)=>i-12).map(o=>`<option value="${o}">UTC${o>=0?"+":""}${o}</option>`).join("");$("tz").value=OFF;
+$("tz").onchange=e=>{OFF=+e.target.value;saveSet();draw();ui()};
+$("ct").value=ct;$("ct").onchange=e=>{ct=e.target.value;saveSet();draw()};
+document.querySelectorAll("[data-k]").forEach(c=>{c.checked=!!SM[c.dataset.k];c.addEventListener("change",saveSet)});
+$("goto").onchange=e=>{if(!base.length||!e.target.value)return;if(pos){$("dinfo").textContent="Clôturez la position avant de changer de date.";return}const t=Date.parse(e.target.value+"T00:00:00Z"),i=base.findIndex(b=>b.t>=t);if(i<0)return;stop();p=i;sc=0;cache=null;draw();ui()};
+$("snap").onclick=()=>$("cv").toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);$("dinfo").textContent="Capture copiée dans le presse-papiers."}catch(e){$("dinfo").textContent="Copie impossible depuis cette page."}});
+$("fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+addEventListener("keydown",e=>{if(e.altKey){const m={t:"tl",h:"hl",v:"vl",f:"fib",r:"rect",m:"meas",c:"cur",p:"pos",e:"ell",a:"arrow",k:"ch",w:"pf"}[e.key.toLowerCase()];if(m){e.preventDefault();tool=m;cur=null;toolUI();draw()}}else if(e.key==="Delete"&&!/INPUT/.test(document.activeElement.tagName)){if(sel!=null){dr.splice(sel,1);sel=null}else dr.pop();draw()}});
+function hitD(x,y){const P=gv.P,sd=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/l));return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)};
+  for(let i=dr.length-1;i>=0;i--){const d=dr[i],s=d.pts.map(P),a=s[0],b=s[1];let h=false;
+    if(d.k==="hl")h=Math.abs(y-a.y)<6;else if(d.k==="vl")h=Math.abs(x-a.x)<6;
+    else if(d.k==="text")h=x>a.x-4&&x<a.x+90&&y>a.y-14&&y<a.y+4;
+    else if(d.k==="path"||d.k==="brush"){for(let j=1;j<s.length;j++)if(sd(s[j-1],s[j])<6)h=true}
+    else if(["tl","ray","arrow"].includes(d.k)&&b)h=sd(a,b)<6;
+    else if(b){const xs=s.map(q=>q.x),ys=s.map(q=>q.y);h=x>=Math.min(...xs)-6&&x<=Math.max(...xs)+6&&y>=Math.min(...ys)-6&&y<=Math.max(...ys)+6}
+    if(h)return i}return -1}
+function syncSty(){const d=dr[sel];if(d){$("col").value=d.col||"#2962ff";$("wd2").value=String(d.w||1.5)}}
+$("col").oninput=()=>{if(sel!=null&&dr[sel]){dr[sel].col=$("col").value;draw()}};
+$("wd2").onchange=()=>{if(sel!=null&&dr[sel]){dr[sel].w=+$("wd2").value;draw()}};
+$("logb").onclick=()=>{LOG=LOG?0:1;$("logb").classList.toggle("on",!!LOG);draw()};
+$("dk").onclick=()=>{DARK=DARK?0:1;$("dk").classList.toggle("on",!!DARK);$("cv").classList.toggle("dk",!!DARK);document.querySelector(".chart").classList.toggle("dk",!!DARK)};
+function placeOrder(d){if(!base.length)return;const pr=+$("op").value,t=$("ot").value,lp=base[p].c;if(!(pr>0))return;
+  const ok=t==="limit"?(d>0?pr<lp:pr>lp):(d>0?pr>lp:pr<lp);if(!ok){$("dinfo").textContent="Prix incohérent avec le type d’ordre (limite achat sous le prix, stop achat au-dessus, et inversement pour la vente).";return}
+  const sl=+$("sl").value,rr=+$("rr").value,rk=+$("rk").value;if(!(sl>0&&rr>0&&rk>0))return;orders.push({d,t,pr,sl,rr,rk});draw()}
+$("ob").onclick=()=>placeOrder(1);$("os").onclick=()=>placeOrder(-1);
+$("al").onclick=()=>{const pr=+$("op").value;if(base.length&&pr>0){alerts.push({pr});draw()}};
+$("oc").onclick=()=>{orders=[];alerts=[];draw()};
+$("pc").onclick=()=>{if(!pos)return;const h=pos.z/2,pnl=(base[p].c-pos.e)*pos.d*h;bal+=pnl;peak=Math.max(peak,bal);mdd=Math.max(mdd,(peak-bal)/peak*100);closed.push({d:pos.d,pnl,r:pnl/(pos.risk/2),why:"Partiel",t:pos.t});pos.z=h;pos.risk/=2;draw();ui()};
 addEventListener("resize",draw);
 draw();ui();
 </script>
